@@ -1,0 +1,13 @@
+# Hasil kompilasi (tidak perlu di-upload, bisa dibuat ulang dengan "make")
+/hotel
+*.o
+*.obj
+*.exe
+
+# Folder laporan (tidak diikutkan ke repository)
+laporan/
+
+# File editor / sistem operasi
+.vscode/
+.idea/
+.DS_Store
