@@ -217,6 +217,8 @@ Untuk teman-teman yang ingin memahami kode per modul, tersedia panduan PDF di fo
 
 Setiap panduan berisi: peran modul, bekal konsep, bentuk data, bedah kode baris per baris, ringkasan sintaks, alur antar modul, tanya jawab untuk presentasi, latihan beserta kunci, dan peta kode.
 
+Slide presentasi UAS ada di `laporan/Presentasi_UAS_Kelompok5_Hotel.pptx` (12 slide).
+
 ---
 
 ## Penjelasan Kode per Anggota
