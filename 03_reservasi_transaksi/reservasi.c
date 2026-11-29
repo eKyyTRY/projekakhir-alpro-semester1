@@ -1,4 +1,6 @@
-/* reservasi.c - Modul Reservasi (Anggota 3: Adzra Naylatul Izzah) */
+/* reservasi.c - Modul Reservasi (Anggota 3: Adzra Naylatul Izzah)
+   Versi tanpa pointer: string memakai bentuk array (char kode[]),
+   struct dikirim dan dikembalikan by value. */
 
 #include "reservasi.h"
 #include "util.h"
@@ -8,8 +10,6 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <ctype.h>
-#include <time.h>
 
 /* =========================================================
  *  BAGIAN TANGGAL (fungsi bantu internal)
@@ -47,34 +47,49 @@ static long hariAbsolut(Tanggal t)
     return total + t.hari;
 }
 
-Tanggal ambilTanggalHariIni(void)
-{
-    Tanggal t;
-    time_t  now = time(NULL);
-    struct tm *lt = localtime(&now);
-
-    t.hari  = lt->tm_mday;
-    t.bulan = lt->tm_mon + 1;
-    t.tahun = lt->tm_year + 1900;
-    return t;
-}
-
 /* Membaca tanggal format "D M Y" (juga boleh D-M-Y atau D/M/Y).
- * Return 1 bila terbaca 3 angka, 0 bila format salah. */
-static int bacaTanggal(const char *prompt, Tanggal *t)
+ * Mengembalikan Tanggal berisi 0 semua bila format salah. */
+static Tanggal bacaTanggal(char prompt[])
 {
-    char buf[40], sisa;
-    int  i;
+    char    buf[40];
+    int     i, tahap, nilai, ada;
+    Tanggal t;
 
-    bacaBaris(prompt, buf, sizeof(buf));
-    for (i = 0; buf[i] != '\0'; i++)
-        if (buf[i] == '-' || buf[i] == '/')
-            buf[i] = ' ';
-    if (sscanf(buf, "%d %d %d %c", &t->hari, &t->bulan, &t->tahun, &sisa) != 3) {
-        printf("   [!] Format salah. Contoh: 20 12 2026\n");
-        return 0;
+    t.hari = 0;
+    t.bulan = 0;
+    t.tahun = 0;
+
+    bacaBaris(prompt, buf, 40);
+
+    /* baca tiga angka yang dipisah spasi, '-' atau '/' */
+    tahap = 0;
+    nilai = 0;
+    ada = 0;
+    for (i = 0; buf[i] != '\0'; i++) {
+        if (buf[i] >= '0' && buf[i] <= '9') {
+            nilai = nilai * 10 + (buf[i] - '0');
+            ada = 1;
+        } else if (ada) {                   /* pemisah: simpan angka */
+            if (tahap == 0) t.hari = nilai;
+            else if (tahap == 1) t.bulan = nilai;
+            else if (tahap == 2) t.tahun = nilai;
+            tahap++;
+            nilai = 0;
+            ada = 0;
+        }
     }
-    return 1;
+    if (ada) {                              /* angka terakhir tanpa pemisah */
+        if (tahap == 0) t.hari = nilai;
+        else if (tahap == 1) t.bulan = nilai;
+        else if (tahap == 2) t.tahun = nilai;
+        tahap++;
+    }
+
+    if (tahap != 3) {
+        printf("   [!] Format salah. Contoh: 20 12 2026\n");
+        t.hari = 0;
+    }
+    return t;
 }
 
 int validasiTanggal(Tanggal in, Tanggal out)
@@ -136,56 +151,61 @@ int cekKetersediaan(int idKamar, int jumlah)
 /* =========================================================
  *  DATA PENGUNJUNG
  * ========================================================= */
-int inputDataPengunjung(Pengunjung *p)
+Pengunjung inputDataPengunjung(void)
 {
+    Pengunjung p;
     char buf[64];
     int  i, ok;
 
     /* nama tidak boleh kosong */
     while (1) {
-        bacaBaris("   Nama lengkap             : ", buf, sizeof(buf));
+        bacaBaris("   Nama lengkap             : ", buf, 64);
         if (strlen(buf) == 0)
             printf("   [!] Nama tidak boleh kosong.\n");
-        else if (strlen(buf) >= sizeof(p->nama))
-            printf("   [!] Nama terlalu panjang (maks %d huruf).\n",
-                   (int)sizeof(p->nama) - 1);
+        else if (strlen(buf) >= 50)
+            printf("   [!] Nama terlalu panjang (maks 49 huruf).\n");
         else
             break;
     }
-    strcpy(p->nama, buf);
+    strcpy(p.nama, buf);
 
     /* telepon: hanya angka, 10-13 digit */
     while (1) {
-        bacaBaris("   Nomor telepon            : ", buf, sizeof(buf));
+        bacaBaris("   Nomor telepon            : ", buf, 64);
         ok = (strlen(buf) >= 10 && strlen(buf) <= 13);
         for (i = 0; ok && buf[i] != '\0'; i++)
-            if (!isdigit((unsigned char)buf[i]))
+            if (buf[i] < '0' || buf[i] > '9')
                 ok = 0;
         if (ok)
             break;
         printf("   [!] Nomor telepon harus 10-13 digit angka.\n");
     }
-    strcpy(p->telepon, buf);
-    return 1;
+    strcpy(p.telepon, buf);
+    return p;
 }
 
 /* =========================================================
  *  KODE, PENCARIAN, DAN STATUS RESERVASI
  * ========================================================= */
-void buatIdReservasi(char *hasil)
+void buatIdReservasi(char hasil[])
 {
     static int urut = 0;            /* variabel statis: nilai tetap diingat */
     urut++;
     sprintf(hasil, "RSV-%04d", urut);
 }
 
-int cariReservasi(const char *kode)
+int cariReservasi(char kode[])
 {
     char cari[32];
-    int  i;
+    int  i, j;
 
-    strncpy(cari, kode, sizeof(cari) - 1);
-    cari[sizeof(cari) - 1] = '\0';
+    /* salin maksimal 31 karakter lalu seragamkan huruf besar */
+    j = 0;
+    while (kode[j] != '\0' && j < 31) {
+        cari[j] = kode[j];
+        j++;
+    }
+    cari[j] = '\0';
     ubahKeBesar(cari);
 
     for (i = 0; i < jumlahReservasi; i++) {
@@ -195,33 +215,37 @@ int cariReservasi(const char *kode)
     return -1;
 }
 
-void cekStatusReservasi(const char *kode)
+void cekStatusReservasi(char kode[])
 {
-    int idx = cariReservasi(kode);
-    int tr;
-    const Reservasi *r;
+    int  idx, tr;
     char rp[32];
 
+    idx = cariReservasi(kode);
     if (idx < 0) {
         printf("   [!] Kode reservasi tidak ditemukan.\n");
         return;
     }
-    r  = &reservasi[idx];
-    tr = cariTransaksi(r->id_reservasi);
+    tr = cariTransaksi(reservasi[idx].id_reservasi);
 
     printf("\n ========== STATUS RESERVASI ==========\n");
-    printf("   Kode Reservasi : %s\n", r->id_reservasi);
-    printf("   Nama           : %s\n", r->pemesan.nama);
-    printf("   Tipe Kamar     : %s x %d kamar\n", r->tipe, r->jumlah_kamar);
+    printf("   Kode Reservasi : %s\n", reservasi[idx].id_reservasi);
+    printf("   Nama           : %s\n", reservasi[idx].pemesan.nama);
+    printf("   Tipe Kamar     : %s x %d kamar\n",
+           reservasi[idx].tipe, reservasi[idx].jumlah_kamar);
     printf("   Check-in       : %02d-%02d-%04d\n",
-           r->checkin.hari, r->checkin.bulan, r->checkin.tahun);
+           reservasi[idx].checkin.hari,
+           reservasi[idx].checkin.bulan,
+           reservasi[idx].checkin.tahun);
     printf("   Check-out      : %02d-%02d-%04d (%d malam)\n",
-           r->checkout.hari, r->checkout.bulan, r->checkout.tahun, r->malam);
+           reservasi[idx].checkout.hari,
+           reservasi[idx].checkout.bulan,
+           reservasi[idx].checkout.tahun,
+           reservasi[idx].malam);
     if (tr >= 0) {
         formatRupiah(transaksi[tr].total_bayar, rp);
         printf("   Total bayar    : Rp %s (%s)\n", rp, transaksi[tr].metode);
     }
-    printf("   Status         : %s\n", r->status);
+    printf("   Status         : %s\n", reservasi[idx].status);
     printf(" ======================================\n");
 }
 
@@ -233,8 +257,8 @@ void prosesReservasi(void)
     Reservasi  r;
     Transaksi  t;
     Pengunjung p;
-    Tanggal    in, out, hariIni;
-    int  idx, idKamar, jumlah, malam, diskon, valid;
+    Tanggal    in, out;
+    int  idx, idKamar, jumlah, malam, diskon, valid, kodeBayar;
     long sub, pot, total;
     char kode[64], rpSub[32], rpPot[32], rpTot[32];
 
@@ -269,11 +293,17 @@ void prosesReservasi(void)
 
     /* 2. tanggal check-in dan check-out */
     do {
-        valid = bacaTanggal("   Tanggal check-in (D M Y) : ", &in);
-        if (valid)
-            valid = bacaTanggal("   Tanggal check-out(D M Y) : ", &out);
-        if (valid)
-            valid = validasiTanggal(in, out);
+        in = bacaTanggal("   Tanggal check-in (D M Y) : ");
+        if (in.hari == 0) {
+            valid = 0;
+            continue;
+        }
+        out = bacaTanggal("   Tanggal check-out(D M Y) : ");
+        if (out.hari == 0) {
+            valid = 0;
+            continue;
+        }
+        valid = validasiTanggal(in, out);
     } while (!valid);
     malam = hitungMalam(in, out);
 
@@ -292,20 +322,21 @@ void prosesReservasi(void)
     }
 
     /* 4. identitas pemesan */
-    inputDataPengunjung(&p);
+    p = inputDataPengunjung();
 
-    /* 5. kode promo (opsional) */
-    hariIni = ambilTanggalHariIni();
-    diskon  = 0;
-    bacaBaris("   Kode promo (kosong=skip) : ", kode, sizeof(kode));
+    /* 5. kode promo (opsional); acuan masa berlaku = tanggal check-in */
+    diskon = 0;
+    bacaBaris("   Kode promo (kosong=skip) : ", kode, 64);
     ubahKeBesar(kode);
     if (strlen(kode) > 0) {
         /* hitungDiskon() (modul promo) sudah menampilkan pesan valid/tidaknya */
-        diskon = hitungDiskon(kode, hariIni);
+        diskon = hitungDiskon(kode, in);
     }
 
     /* 6. rincian biaya */
-    hitungTotalHarga(kamar[idx].harga, malam, jumlah, diskon, &sub, &pot, &total);
+    sub   = hitungSubtotal(kamar[idx].harga, malam, jumlah);
+    pot   = hitungPotongan(sub, diskon);
+    total = hitungTotalHarga(kamar[idx].harga, malam, jumlah, diskon);
     formatRupiah(sub, rpSub);
     formatRupiah(pot, rpPot);
     formatRupiah(total, rpTot);
@@ -322,17 +353,18 @@ void prosesReservasi(void)
     }
 
     /* 8. pembayaran simulasi */
-    memset(&t, 0, sizeof(t));
-    t.diskon        = diskon;
-    t.total_bayar   = total;
-    t.tgl_transaksi = hariIni;
-    if (!prosesPembayaran(total, &t)) {
+    kodeBayar = prosesPembayaran(total);
+    if (kodeBayar == 0) {
         printf("   Pembayaran dibatalkan. Reservasi tidak disimpan.\n");
         return;
     }
+    t.diskon        = diskon;
+    t.total_bayar   = total;
+    t.tgl_transaksi = in;
+    namaMetode(kodeBayar, t.metode);
+    strcpy(t.status, "LUNAS");
 
     /* 9. bentuk data reservasi dan transaksi */
-    memset(&r, 0, sizeof(r));
     buatIdReservasi(r.id_reservasi);
     r.pemesan      = p;
     r.id_kamar     = idKamar;
@@ -354,10 +386,10 @@ void prosesReservasi(void)
     }
     reservasi[jumlahReservasi] = r;
     jumlahReservasi++;
-    kurangiStok(&kamar[idx], jumlah);              /* stok berkurang */
+    kurangiStok(idx, jumlah);                      /* stok berkurang */
 
     /* 11. nota */
-    cetakNota(&r, &t);
+    cetakNota(r, t);
 }
 
 /* =========================================================
@@ -384,7 +416,7 @@ void menuPengunjung(void)
             prosesReservasi();
             break;
         case 3:
-            bacaBaris("   Masukkan kode reservasi : ", kode, sizeof(kode));
+            bacaBaris("   Masukkan kode reservasi : ", kode, 64);
             cekStatusReservasi(kode);
             break;
         case 0:

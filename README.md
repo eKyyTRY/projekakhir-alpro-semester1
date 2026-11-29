@@ -20,14 +20,16 @@ Program ini punya dua peran:
 4. [Cara Compile dan Menjalankan](#cara-compile-dan-menjalankan)
 5. [Akun Login](#akun-login)
 6. [Konsep C yang Dipakai (Penjelasan Sederhana)](#konsep-c-yang-dipakai-penjelasan-sederhana)
-7. [Penjelasan Kode per Anggota](#penjelasan-kode-per-anggota)
+7. [Kesesuaian dengan Materi P1–P10](#kesesuaian-dengan-materi-p1p10)
+8. [Panduan Belajar per Modul (PDF)](#panduan-belajar-per-modul-pdf)
+9. [Penjelasan Kode per Anggota](#penjelasan-kode-per-anggota)
    - [Anggota 1 — Sistem Utama dan Login](#anggota-1--sistem-utama-dan-login)
    - [Anggota 2 — Manajemen Kamar](#anggota-2--manajemen-kamar)
    - [Anggota 3 — Reservasi dan Transaksi](#anggota-3--reservasi-dan-transaksi)
    - [Anggota 4 — Promo dan Laporan](#anggota-4--promo-dan-laporan)
-8. [Alur Program dari Awal sampai Selesai](#alur-program-dari-awal-sampai-selesai)
-9. [Contoh Perhitungan Biaya](#contoh-perhitungan-biaya)
-10. [Catatan dan Keterbatasan](#catatan-dan-keterbatasan)
+10. [Alur Program dari Awal sampai Selesai](#alur-program-dari-awal-sampai-selesai)
+11. [Contoh Perhitungan Biaya](#contoh-perhitungan-biaya)
+12. [Catatan dan Keterbatasan](#catatan-dan-keterbatasan)
 
 ---
 
@@ -95,6 +97,15 @@ hotel_kelompok5/
 **Kenapa dipisah per folder?**
 Supaya setiap anggota bekerja di file sendiri dan tidak saling menimpa. File `.h` isinya *daftar janji* (nama fungsi), sedangkan file `.c` isinya *isi* fungsi tersebut.
 
+**Apa itu `00_bersama`?**
+Folder ini adalah **pusat penghubung** semua modul. Isinya bukan milik satu anggota, tapi dipakai bersama:
+
+- `data.h` — mendefinisikan `struct` (Kamar, Reservasi, Transaksi, Promo, …), batas array (`MAX_KAMAR`, `MAX_RESERVASI`, …), dan **deklarasi** semua array global.
+- `data.c` — **mendefinisikan** array global itu sekali saja dan mengisi data awalnya.
+- `util.h` / `util.c` — fungsi bantu yang dipakai semua modul: `bacaAngka`, `bacaBaris`, `formatRupiah`, `ubahKeBesar`, dan sejenisnya.
+
+Karena semua modul meng-`#include` `data.h`, mereka melihat data yang **sama**. Jadi reservasi yang dibuat pengunjung langsung terlihat oleh resepsionis, tanpa perlu dikirim lewat parameter.
+
 ---
 
 ## Cara Compile dan Menjalankan
@@ -158,11 +169,53 @@ Bagian ini menjelaskan istilah yang sering muncul di kode. Baca dulu supaya bagi
 | **Fungsi** | Potongan program yang bisa dipanggil berulang | `tampilKamar()` |
 | **Percabangan** | Memilih jalan sesuai kondisi | `if`, `else`, `switch` |
 | **Perulangan** | Mengulang pekerjaan | `for`, `while`, `do-while` |
-| **Pointer** | Alamat data asli, dipakai agar fungsi bisa mengubah data aslinya | `Kamar *k`, `long *total` |
 | **String** | Teks, disimpan sebagai array `char` | `char nama[50]` |
 | **Global** | Variabel yang bisa dipakai semua file | `kamar[]`, `jumlahKamar` |
 
-**Analogi pointer:** kalau kamu memberi fotokopi formulir, temanmu tidak bisa mengubah formulir aslimu. Kalau kamu memberi **alamat** formulir asli (pointer), temanmu bisa langsung mengubah isinya. Itu sebabnya fungsi seperti `kurangiStok(Kamar *k, int jumlah)` memakai pointer — supaya stok di data asli benar-benar berkurang.
+**Kenapa tidak ada pointer?** Materi kuliah baru sampai **P10**, sedangkan pointer diajarkan setelahnya. Jadi seluruh program dibuat tanpa pointer:
+
+- Kalau sebuah fungsi perlu **mengubah** data, yang dikirim adalah **nomor urut** array, bukan alamatnya. Contoh: `kurangiStok(idx, jumlah)` lalu di dalamnya menulis `kamar[idx].tersedia = kamar[idx].tersedia - jumlah;`. Karena `kamar[]` adalah array global, perubahan itu langsung terlihat di semua modul.
+- Kalau sebuah fungsi perlu **mengembalikan banyak nilai**, pekerjaan dipecah jadi beberapa fungsi yang masing-masing mengembalikan **satu** nilai. Contoh: `hitungSubtotal()`, `hitungPotongan()`, `hitungTotalHarga()`.
+- Kalau data hanya perlu **dibaca**, struct dikirim **apa adanya (by value)**. Contoh: `cetakNota(r, t)` menerima salinan `Reservasi` dan `Transaksi` lalu hanya menampilkannya.
+- Penanda "tidak ada filter" tidak memakai `NULL`, tapi tanggal kosong dengan `hari == 0`.
+
+---
+
+## Kesesuaian dengan Materi P1–P10
+
+Seluruh kode hanya memakai materi yang sudah diajarkan di kelas (P1–P10). Tidak ada pointer, tidak ada `const`, tidak ada operator `?:`, tidak ada array 2 dimensi.
+
+| Materi | Yang dipakai di program | Contoh |
+|--------|-------------------------|--------|
+| **P1** Algoritma & Flowchart | urutan langkah program, percabangan & perulangan pada flowchart | `flowchart_4`, `flowchart_7` |
+| **P2** Sekilas tentang C | struktur program, `#include`, `main()`, komentar | semua file `.c` |
+| **P3** Dasar Program C | tipe data (`int`, `long`, `char`), variabel, `printf`/`scanf`-style input manual, operator | `int jumlahKamar;`, `long harga;` |
+| **P4** Pengambilan Keputusan | `if`, `else if`, `else`, `switch` | validasi login, validasi tanggal |
+| **P5** Perulangan 1 | `for`, `while` | menampilkan tabel, menggeser array |
+| **P6** Perulangan 2 | `do-while`, perulangan bersarang | menu utama, input ulang saat salah |
+| **P7** Fungsi 1 | fungsi tanpa nilai balik, parameter | `tampilKamar()`, `menuKamar()` |
+| **P8** Fungsi 2 | fungsi dengan nilai balik, variabel `static` | `cariKamar()`, `hitungMalam()` |
+| **P9** Array | array 1 dimensi, array of struct, array global | `kamar[MAX_KAMAR]`, `promo[MAX_PROMO]` |
+| **P10** String | `char[]`, `strcmp`, `strcpy`, `strlen` | pencarian kode promo, penyalinan nama |
+
+**Yang sengaja tidak dipakai** (karena belum masuk materi): pointer (`*`, `&`, `->`), `const`, `sizeof`, `fgets`, `strncpy`, `strchr`, `strcspn`, `isspace`, `isdigit`, `toupper`, `time.h`, `ctype.h`, dan operator `?:`.
+
+> Dua hal tetap dipakai karena **diwajibkan dokumen perencanaan kelompok**: `struct`/`typedef` (untuk menyatukan data kamar, reservasi, transaksi) dan `sprintf` (untuk membuat kode `RSV-0001` dan format rupiah).
+
+---
+
+## Panduan Belajar per Modul (PDF)
+
+Untuk teman-teman yang ingin memahami kode per modul, tersedia panduan PDF di folder `laporan/`:
+
+| File | Isi |
+|------|-----|
+| `Panduan_Modul1_Login.pdf` | Modul 1 — sistem utama, menu, login 3 percobaan |
+| `Panduan_Modul2_Manajemen_Kamar.pdf` | Modul 2 — CRUD kamar, pencarian, stok |
+| `Panduan_Modul3_Reservasi_Transaksi.pdf` | Modul 3 — reservasi, tanggal, pembayaran, nota |
+| `Panduan_Modul4_Promo_Laporan.pdf` | Modul 4 — promo, diskon, laporan transaksi |
+
+Setiap panduan berisi: peran modul, bekal konsep, bentuk data, bedah kode baris per baris, ringkasan sintaks, alur antar modul, tanya jawab untuk presentasi, latihan beserta kunci, dan peta kode.
 
 ---
 
@@ -225,7 +278,7 @@ Tugasnya: mengurus data kamar (tampil, tambah, ubah, hapus) dan mengurangi stok 
 | `tambahKamar()` | Menambah tipe kamar baru. Meminta ID, tipe, harga, fasilitas, dan stok. Ada pengecekan: ID tidak boleh 0, ID tidak boleh dobel, tipe tidak boleh dobel, harga harus lebih dari 0, stok tidak boleh negatif. Data baru disimpan di urutan terakhir array, lalu `jumlahKamar` ditambah 1. |
 | `updateKamar(id)` | Mengubah data kamar yang sudah ada. Menampilkan submenu: ubah tipe / harga / fasilitas / stok. Setiap perubahan langsung disimpan ke array. Hasilnya **1** kalau ID ketemu, **0** kalau tidak. |
 | `hapusKamar(id)` | Menghapus kamar setelah pengguna konfirmasi Y/T. Setelah dihapus, **data di belakangnya digeser ke kiri** supaya tidak ada lubang kosong di tengah array, lalu `jumlahKamar` dikurangi 1. |
-| `kurangiStok(Kamar *k, int jumlah)` | Mengurangi stok kamar. Memakai **pointer** (`k->tersedia`) supaya yang berubah adalah data asli di array, bukan salinan. Dipanggil oleh modul reservasi setelah pembayaran berhasil. |
+| `kurangiStok(idx, jumlah)` | Mengurangi stok kamar nomor `idx`. Memakai **nomor urut** (`kamar[idx].tersedia`) supaya yang berubah adalah data asli di array, bukan salinan. Dipanggil oleh modul reservasi setelah pembayaran berhasil. |
 | `menuKamar()` | Submenu "Kelola Data Kamar" berisi pilihan 1–4 (tampil/tambah/ubah/hapus) dan 0 untuk kembali. |
 
 **Analogi geser array saat hapus:** bayangkan 5 kursi berisi A B C D E, lalu C dihapus. Supaya tidak ada kursi kosong di tengah, D pindah ke kursi C, E pindah ke kursi D. Hasilnya A B D E.
@@ -246,19 +299,18 @@ Tugasnya: alur pemesanan kamar oleh pengunjung, mulai dari melihat katalog sampa
 | `hariDalamBulan(bulan, tahun)` | Mengembalikan jumlah hari dalam satu bulan (28/29/30/31). |
 | `tanggalNyata(t)` | Memeriksa apakah tanggal benar-benar ada (misalnya 31 Februari = salah). |
 | `hariAbsolut(t)` | Mengubah tanggal menjadi "jumlah hari sejak tahun 1". Tujuannya agar selisih dua tanggal mudah dihitung. |
-| `bacaTanggal(prompt, t)` | Membaca tanggal format `D M Y`. Boleh pakai spasi, `-`, atau `/` (contoh `20 12 2026`, `20-12-2026`). |
+| `bacaTanggal(prompt)` | Membaca tanggal format `D M Y` lalu **mengembalikan** struct `Tanggal`. Boleh pakai spasi, `-`, atau `/` (contoh `20 12 2026`, `20-12-2026`). Kalau formatnya salah, hasilnya `hari = 0` sebagai penanda gagal. |
 
 #### Fungsi reservasi
 
 | Fungsi | Penjelasan sederhana |
 |--------|----------------------|
-| `ambilTanggalHariIni()` | Mengambil tanggal hari ini dari jam komputer (dipakai sebagai tanggal transaksi). |
 | `validasiTanggal(in, out)` | Memastikan kedua tanggal nyata **dan** check-out setelah check-in. Hasil **1** = valid, **0** = tidak valid. |
 | `hitungMalam(in, out)` | Menghitung jumlah malam = selisih hari check-out dan check-in. |
 | `tampilKatalog()` | Menampilkan daftar kamar untuk pengunjung (ID, tipe, harga, fasilitas, stok). |
 | `cekKetersediaan(idKamar, jumlah)` | Mengecek apakah stok kamar cukup untuk jumlah yang dipesan. Hasil **1** = cukup, **0** = tidak. |
-| `inputDataPengunjung(Pengunjung *p)` | Meminta nama dan nomor telepon. Nama tidak boleh kosong; telepon harus **10–13 digit angka**. Data disimpan lewat pointer. |
-| `buatIdReservasi(char *hasil)` | Membuat kode otomatis `RSV-0001`, `RSV-0002`, dst. Memakai variabel `static` supaya nomor urut **terus bertambah** dan tidak reset tiap dipanggil. |
+| `inputDataPengunjung()` | Meminta nama dan nomor telepon, lalu **mengembalikan** struct `Pengunjung`. Nama tidak boleh kosong; telepon harus **10–13 digit angka**. |
+| `buatIdReservasi(hasil)` | Membuat kode otomatis `RSV-0001`, `RSV-0002`, dst. Hasil ditulis ke array `hasil`. Memakai variabel `static` supaya nomor urut **terus bertambah** dan tidak reset tiap dipanggil. |
 | `cariReservasi(kode)` | Mencari posisi reservasi berdasarkan kode (huruf besar/kecil dianggap sama). Hasil posisi atau **-1**. |
 | `cekStatusReservasi(kode)` | Menampilkan status satu reservasi: nama, tipe kamar, tanggal, total bayar, metode, dan status. |
 | `prosesReservasi()` | **Fungsi inti alur pemesanan.** Urutannya: cek kapasitas → tampil katalog → pilih kamar → isi tanggal → isi jumlah kamar → isi identitas → kode promo → hitung biaya → konfirmasi → bayar → simpan → kurangi stok → cetak nota. Kalau salah satu tahap gagal, proses berhenti atau minta input ulang. |
@@ -269,12 +321,15 @@ Tugasnya: alur pemesanan kamar oleh pengunjung, mulai dari melihat katalog sampa
 
 | Fungsi | Penjelasan sederhana |
 |--------|----------------------|
-| `hitungTotalHarga(harga, malam, kamar, diskon, *sub, *pot, *total)` | Menghitung **subtotal**, **potongan**, dan **total**. Karena memakai pointer, satu fungsi bisa mengembalikan tiga nilai sekaligus. |
-| `prosesPembayaran(total, Transaksi *t)` | Simulasi pembayaran. Pilih metode: **Tunai** (uang harus cukup, dihitung kembalian), **Transfer**, atau **QRIS** (cukup konfirmasi Y/T). Kalau berhasil, status transaksi jadi `LUNAS`. Hasil **1** = lunas, **0** = batal. |
+| `hitungSubtotal(harga, malam, kamar)` | Menghitung `harga × malam × kamar`. Hasilnya satu angka `long`. |
+| `hitungPotongan(subtotal, diskon)` | Menghitung `subtotal × diskon ÷ 100`. Hasilnya satu angka `long`. |
+| `hitungTotalHarga(harga, malam, kamar, diskon)` | Menghitung total akhir dengan memanggil dua fungsi di atas. Karena tiap fungsi hanya mengembalikan **satu** nilai, perhitungan dipecah begini — bukan lewat pointer. |
+| `prosesPembayaran(total)` | Simulasi pembayaran. Pilih metode: **Tunai** (uang harus cukup, dihitung kembalian), **Transfer**, atau **QRIS** (cukup konfirmasi Y/T). Hasilnya **kode metode**: `0` = batal, `1` = tunai, `2` = transfer, `3` = QRIS. |
+| `namaMetode(kode, hasil)` | Mengubah kode metode (`1`/`2`/`3`) menjadi teks `"Tunai"`/`"Transfer"`/`"QRIS"` dan menuliskannya ke array `hasil`. |
 | `simpanTransaksi(t)` | Menyimpan transaksi ke array `transaksi[]` lalu menambah `jumlahTransaksi`. Hasil **0** kalau array penuh. |
-| `buatIdTransaksi(char *hasil)` | Membuat kode `TRX-0001`, `TRX-0002`, dst. Sama seperti kode reservasi, memakai `static` counter. |
+| `buatIdTransaksi(hasil)` | Membuat kode `TRX-0001`, `TRX-0002`, dst. Sama seperti kode reservasi, memakai `static` counter. |
 | `cariTransaksi(idReservasi)` | Mencari posisi transaksi berdasarkan kode reservasinya. |
-| `cetakNota(const Reservasi *r, const Transaksi *t)` | Mencetak nota lengkap. Menerima pointer `const`, artinya data hanya **dibaca**, tidak diubah. |
+| `cetakNota(r, t)` | Mencetak nota lengkap. Struct `Reservasi` dan `Transaksi` dikirim **apa adanya (by value)** karena nota hanya perlu **membaca** data, tidak mengubahnya. |
 
 **Rumus yang dipakai:**
 
@@ -299,13 +354,12 @@ Tugasnya: mengelola kode promo dan membuat laporan transaksi.
 |--------|----------------------|
 | `tanggalValid(t)` | Memeriksa apakah tanggal promo benar-benar ada. |
 | `bandingTanggal(a, b)` | Membandingkan dua tanggal. Hasil **-1** (a lebih awal), **0** (sama), **1** (a lebih akhir). |
-| `tanggalHariIni()` | Mengambil tanggal hari ini dari jam komputer. |
-| `inputTanggal(pesan, t)` | Meminta input tanggal dan mengulang kalau format/tanggalnya salah. |
+| `inputTanggal(pesan)` | Meminta input tanggal lalu **mengembalikan** struct `Tanggal`. Kalau formatnya salah, hasilnya `hari = 0` sebagai penanda gagal. |
 | `cariPromo(kode)` | Mencari posisi promo berdasarkan kode. Hasil posisi atau **-1**. |
 | `tambahPromo()` | Menambah promo baru. Kode otomatis diubah ke huruf besar, minimal 3 karakter, dan tidak boleh dobel. Persen diskon 1–100. ID baru = ID terbesar + 1. |
 | `tampilPromo()` | Menampilkan tabel promo: ID, kode, diskon, berlaku sampai, status AKTIF/NONAKTIF. |
 | `ubahStatusPromo(id)` | Membalik status promo: aktif jadi nonaktif, dan sebaliknya. |
-| `hitungDiskon(kode, hariIni)` | **Fungsi penting.** Mengecek kode promo: ada/tidak, masih aktif/tidak, sudah kedaluwarsa/tidak. Kalau valid, mengembalikan persen diskon. Kalau tidak, mengembalikan **0** dan memberi pesan. Fungsi ini dipanggil modul reservasi saat pengunjung memasukkan kode promo. |
+| `hitungDiskon(kode, hariIni)` | **Fungsi penting.** Mengecek kode promo: ada/tidak, masih aktif/tidak, sudah kedaluwarsa/tidak dibanding `hariIni`. Kalau valid, mengembalikan persen diskon. Kalau tidak, mengembalikan **0** dan memberi pesan. Fungsi ini dipanggil modul reservasi dengan **tanggal check-in** sebagai `hariIni`. |
 | `menuPromo()` | Submenu kelola promo: lihat / tambah / aktif-nonaktifkan / kembali. |
 
 #### Fungsi laporan (`laporan.c`)
@@ -314,11 +368,11 @@ Tugasnya: mengelola kode promo dan membuat laporan transaksi.
 |--------|----------------------|
 | `hitungTotalPendapatan()` | Menjumlahkan `total_bayar` dari semua transaksi berstatus `LUNAS`. |
 | `tampilDataTransaksi()` | Menampilkan tabel seluruh transaksi. |
-| `riwayatTransaksi(filter)` | Menampilkan riwayat transaksi. Kalau `filter` diisi tanggal, hanya transaksi pada tanggal itu yang tampil. Kalau `filter` bernilai `NULL`, semua transaksi tampil. Di bawah tabel dihitung jumlah transaksi dan total pendapatan. |
-| `laporanPendapatan()` | Membuat laporan pendapatan **per metode pembayaran** (Tunai/Transfer/QRIS): berapa transaksi dan berapa total uangnya. |
+| `riwayatTransaksi(filter)` | Menampilkan riwayat transaksi. Kalau `filter.hari` **tidak 0**, hanya transaksi pada tanggal itu yang tampil. Kalau `filter.hari == 0` (tanggal kosong), semua transaksi tampil. Di bawah tabel dihitung jumlah transaksi dan total pendapatan. |
+| `laporanPendapatan()` | Membuat laporan pendapatan **per metode pembayaran** (Tunai/Transfer/QRIS): berapa transaksi dan berapa total uangnya. Hasilnya total pendapatan (`long`). |
 | `laporanTransaksi()` | Menu laporan untuk resepsionis: 1) semua transaksi, 2) per tanggal, 3) pendapatan per metode, 0) kembali. |
 
-**Fungsi internal** (`bersihBufferLap`, `bacaAngkaLap`, `formatRupiah`, `cariReservasi`, `cetakBaris`, `cetakKepala`, `rekapMetode`) adalah alat bantu di dalam file ini. Awalan `static` artinya fungsi itu **hanya bisa dipakai di file ini**, supaya tidak bentrok dengan fungsi bernama sama di modul lain.
+**Fungsi internal** (`namaMetodeLap`, `bersihBufferLap`, `bacaAngkaLap`, `cariReservasi`, `cetakBaris`, `cetakKepala`, `rekapMetode`) adalah alat bantu di dalam file ini. Awalan `static` artinya fungsi itu **hanya bisa dipakai di file ini**, supaya tidak bentrok dengan fungsi bernama sama di modul lain.
 
 ---
 
@@ -366,9 +420,10 @@ Budi memesan **2 kamar Deluxe** (Rp450.000/malam), check-in 20-12-2026, check-ou
 
 - Data **belum disimpan ke file**, jadi akan hilang saat program ditutup. Data hanya bertahan selama program berjalan.
 - Kapasitas array dibatasi: 20 kamar, 100 reservasi, 100 transaksi, 20 promo, dan 3 akun resepsionis.
-- Tanggal transaksi diambil dari **jam komputer**, bukan diisi manual oleh pengguna.
+- Tanggal transaksi memakai **tanggal check-in** yang diisi pengunjung (bukan jam komputer), supaya promo dihitung sesuai tanggal menginap.
 - Kamar yang masih dipakai reservasi aktif sebaiknya tidak dihapus; program hanya memberi catatan pengingat.
 - Satu reservasi hanya memakai **satu** kode promo.
+- Program memakai materi sampai **P10**, jadi sengaja tidak memakai pointer dan fitur lain di luar materi.
 
 ---
 

@@ -3,8 +3,9 @@
 /* ===== Modul Login (Anggota 1: Rebyo Bintara Valensa) ===== */
 
 /* Mencocokkan username dan password.
-   Mengembalikan indeks akun, atau -1 bila tidak cocok. */
-int validasiLogin(const char *user, const char *pass)
+   Mengembalikan indeks akun, atau -1 bila tidak cocok.
+   String diterima sebagai array (tanpa pointer). */
+int validasiLogin(char user[], char pass[])
 {
     int i;
     for (i = 0; i < jumlahResepsionis; i++) {
@@ -67,6 +68,7 @@ int menuResepsionis(void)
     int pilihan;
     int i;
     long pendapatan;
+    char rp[32];
 
     do {
         /* Hitung total pendapatan dari transaksi LUNAS */
@@ -77,10 +79,11 @@ int menuResepsionis(void)
             }
         }
 
+        formatRupiah(pendapatan, rp);
         printf("\n========== MENU RESEPSIONIS ==========\n");
         printf(" Jumlah tipe kamar : %d\n", jumlahKamar);
         printf(" Jumlah reservasi  : %d\n", jumlahReservasi);
-        printf(" Total pendapatan  : Rp %ld\n", pendapatan);
+        printf(" Total pendapatan  : Rp %s\n", rp);
         printf("--------------------------------------\n");
         printf(" 1. Kelola Data Kamar\n");
         printf(" 2. Kelola Promo\n");

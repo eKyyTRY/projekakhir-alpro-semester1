@@ -5,7 +5,13 @@
 *.exe
 
 # Folder laporan (tidak diikutkan ke repository)
-laporan/
+laporan/*
+
+# kecuali panduan belajar per modul
+!laporan/Panduan_Modul1_Login.pdf
+!laporan/Panduan_Modul2_Manajemen_Kamar.pdf
+!laporan/Panduan_Modul3_Reservasi_Transaksi.pdf
+!laporan/Panduan_Modul4_Promo_Laporan.pdf
 
 # File editor / sistem operasi
 .vscode/

@@ -6,7 +6,7 @@
 
 /* ===== Modul Login (Anggota 1: Rebyo Bintara Valensa) ===== */
 int loginResepsionis(void);
-int validasiLogin(const char *user, const char *pass);
+int validasiLogin(char user[], char pass[]);
 int menuResepsionis(void);
 int logout(void);
 int menuUtama(void);

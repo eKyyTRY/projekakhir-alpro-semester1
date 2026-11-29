@@ -4,11 +4,9 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <ctype.h>
-#include <time.h>
 
 /* array berinisialisasi (Praktikum 9): jumlah hari tiap bulan */
-static const int hariPerBulan[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+static int hariPerBulan[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
 /* ------------------------------------------------------------------ */
 /* Fungsi pembantu internal (static: hanya dikenal file ini)           */
@@ -20,8 +18,8 @@ static void bersihBuffer(void)
         ;
 }
 
-/* membaca bilangan bulat dalam rentang [min, max]; 0 bila input habis */
-static int bacaAngka(const char *pesan, int min, int max, int *hasil)
+/* membaca bilangan bulat dalam rentang [min, max]; -1 bila input habis */
+static int bacaAngka(char pesan[], int min, int max)
 {
     int nilai, status;
 
@@ -29,7 +27,7 @@ static int bacaAngka(const char *pesan, int min, int max, int *hasil)
         printf("%s", pesan);
         status = scanf("%d", &nilai);
         if (status == EOF)
-            return 0;
+            return -1;
         if (status != 1) {                 /* bukan angka */
             bersihBuffer();
             printf("   [!] Input harus berupa angka.\n");
@@ -39,16 +37,16 @@ static int bacaAngka(const char *pesan, int min, int max, int *hasil)
             printf("   [!] Nilai harus antara %d dan %d.\n", min, max);
             continue;
         }
-        *hasil = nilai;                    /* call by pointer (Praktikum 7) */
-        return 1;
+        return nilai;                      /* hasil lewat return, bukan pointer */
     }
 }
 
-static void hurufBesar(char *s)            /* string -> HURUF BESAR */
+static void hurufBesar(char s[])           /* string -> HURUF BESAR */
 {
     int i;
     for (i = 0; s[i] != '\0'; i++)
-        s[i] = (char)toupper((unsigned char)s[i]);
+        if (s[i] >= 'a' && s[i] <= 'z')
+            s[i] = (char)(s[i] - 'a' + 'A');
 }
 
 /* ------------------------------------------------------------------ */
@@ -69,51 +67,55 @@ int tanggalValid(Tanggal t)
 
 int bandingTanggal(Tanggal a, Tanggal b)
 {
-    if (a.tahun != b.tahun) return a.tahun < b.tahun ? -1 : 1;
-    if (a.bulan != b.bulan) return a.bulan < b.bulan ? -1 : 1;
-    if (a.hari  != b.hari)  return a.hari  < b.hari  ? -1 : 1;
+    if (a.tahun != b.tahun) {
+        if (a.tahun < b.tahun) return -1;
+        return 1;
+    }
+    if (a.bulan != b.bulan) {
+        if (a.bulan < b.bulan) return -1;
+        return 1;
+    }
+    if (a.hari != b.hari) {
+        if (a.hari < b.hari) return -1;
+        return 1;
+    }
     return 0;
 }
 
-Tanggal tanggalHariIni(void)
+/* Membaca tanggal D M Y. Tanggal bernilai 0 (hari = 0) berarti input habis. */
+Tanggal inputTanggal(char pesan[])
 {
-    time_t sekarang = time(NULL);
-    struct tm *w = localtime(&sekarang);
     Tanggal t;
-
-    t.hari  = w->tm_mday;
-    t.bulan = w->tm_mon + 1;
-    t.tahun = w->tm_year + 1900;
-    return t;
-}
-
-int inputTanggal(const char *pesan, Tanggal *t)
-{
-    Tanggal tmp;
     int status;
+
+    t.hari = 0;
+    t.bulan = 0;
+    t.tahun = 0;
 
     do {
         printf("%s", pesan);
-        status = scanf("%d %d %d", &tmp.hari, &tmp.bulan, &tmp.tahun);
-        if (status == EOF)
-            return 0;
+        status = scanf("%d %d %d", &t.hari, &t.bulan, &t.tahun);
+        if (status == EOF) {
+            t.hari = 0;
+            return t;
+        }
         if (status != 3) {
             bersihBuffer();
             printf("   [!] Format tanggal: D M Y (contoh: 31 12 2026).\n");
+            t.hari = 0;
             continue;
         }
-        if (!tanggalValid(tmp))
+        if (!tanggalValid(t))
             printf("   [!] Tanggal tidak nyata.\n");
-    } while (status != 3 || !tanggalValid(tmp));
+    } while (status != 3 || !tanggalValid(t));
 
-    *t = tmp;
-    return 1;
+    return t;
 }
 
 /* ------------------------------------------------------------------ */
 /* Pencarian promo                                                     */
 /* ------------------------------------------------------------------ */
-int cariPromo(const char *kode)
+int cariPromo(char kode[])
 {
     int i;
     for (i = 0; i < jumlahPromo; i++)
@@ -154,9 +156,11 @@ void tambahPromo(void)
         break;                         /* kode sah */
     }
 
-    if (!bacaAngka("   Persentase diskon (1-100): ", 1, 100, &baru.persen))
+    baru.persen = bacaAngka("   Persentase diskon (1-100): ", 1, 100);
+    if (baru.persen == -1)
         return;
-    if (!inputTanggal("   Berlaku sampai (D M Y)   : ", &baru.berlaku_sampai))
+    baru.berlaku_sampai = inputTanggal("   Berlaku sampai (D M Y)   : ");
+    if (baru.berlaku_sampai.hari == 0)
         return;
 
     for (i = 0; i < jumlahPromo; i++)  /* id baru = id terbesar + 1 */
@@ -175,7 +179,8 @@ void tambahPromo(void)
 
 void tampilPromo(void)
 {
-    int i;
+    int  i;
+    char status[10];
 
     printf("\n=========================== DAFTAR PROMO ==========================\n");
     if (jumlahPromo == 0) {
@@ -184,12 +189,16 @@ void tampilPromo(void)
     }
     printf(" %-3s %-12s %-8s %-14s %-10s\n", "ID", "Kode", "Diskon", "Berlaku s/d", "Status");
     printf(" ------------------------------------------------------------------\n");
-    for (i = 0; i < jumlahPromo; i++)
+    for (i = 0; i < jumlahPromo; i++) {
+        if (promo[i].aktif)
+            strcpy(status, "AKTIF");
+        else
+            strcpy(status, "NONAKTIF");
         printf(" %-3d %-12s %3d%%     %02d-%02d-%04d     %-10s\n",
                promo[i].id_promo, promo[i].kode, promo[i].persen,
                promo[i].berlaku_sampai.hari, promo[i].berlaku_sampai.bulan,
-               promo[i].berlaku_sampai.tahun,
-               promo[i].aktif ? "AKTIF" : "NONAKTIF");
+               promo[i].berlaku_sampai.tahun, status);
+    }
     printf(" ------------------------------------------------------------------\n");
     printf("   Jumlah promo : %d\n", jumlahPromo);
 }
@@ -207,16 +216,21 @@ int ubahStatusPromo(int id)
     return 0;                                      /* ID tidak ditemukan */
 }
 
-int hitungDiskon(const char *kode, Tanggal hariIni)
+int hitungDiskon(char kode[], Tanggal hariIni)
 {
     char salinan[15];
-    int idx;
+    int idx, i;
 
-    if (kode == NULL || strlen(kode) == 0)        /* kode kosong: tanpa diskon */
+    if (strlen(kode) == 0)                        /* kode kosong: tanpa diskon */
         return 0;
 
-    strncpy(salinan, kode, sizeof(salinan) - 1);  /* salin lalu seragamkan */
-    salinan[sizeof(salinan) - 1] = '\0';
+    /* salin maksimal 14 karakter, lalu seragamkan huruf besar */
+    i = 0;
+    while (kode[i] != '\0' && i < 14) {
+        salinan[i] = kode[i];
+        i++;
+    }
+    salinan[i] = '\0';
     hurufBesar(salinan);
 
     idx = cariPromo(salinan);
@@ -246,7 +260,8 @@ void menuPromo(void)
         printf("   2. Tambah Promo\n");
         printf("   3. Aktif/Nonaktifkan Promo\n");
         printf("   0. Kembali\n");
-        if (!bacaAngka("   Pilih menu: ", 0, 3, &pilihan))
+        pilihan = bacaAngka("   Pilih menu: ", 0, 3);
+        if (pilihan == -1)
             return;
 
         switch (pilihan) {
@@ -260,7 +275,8 @@ void menuPromo(void)
             tampilPromo();
             if (jumlahPromo == 0)
                 break;
-            if (!bacaAngka("   Masukkan ID promo: ", 1, 9999, &id))
+            id = bacaAngka("   Masukkan ID promo: ", 1, 9999);
+            if (id == -1)
                 return;
             if (ubahStatusPromo(id))
                 printf("   [OK] Status promo ID %d diubah.\n", id);

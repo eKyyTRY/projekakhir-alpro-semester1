@@ -3,7 +3,6 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <ctype.h>
 
 /* =====================================================================
    HOTEL BOOKING AND MANAGEMENT SYSTEM - KELOMPOK 5

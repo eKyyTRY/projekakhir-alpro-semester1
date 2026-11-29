@@ -1,14 +1,26 @@
-/* laporan.c - Anggota 4: riwayat transaksi, laporan, total pendapatan */
+/* laporan.c - Anggota 4: riwayat transaksi, laporan, total pendapatan
+   Versi tanpa pointer: string memakai bentuk array, struct dikirim
+   dan dikembalikan by value, hasil hitung lewat return. */
 
 #include "laporan.h"
 #include "promo.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <string.h>
 
 #define JUMLAH_METODE 3
 
-static const char *namaMetode[JUMLAH_METODE] = {"Tunai", "Transfer", "QRIS"};
+/* nama metode dari kode: 1 Tunai, 2 Transfer, 3 QRIS */
+static void namaMetodeLap(int kode, char hasil[])
+{
+    if (kode == 1)
+        strcpy(hasil, "Tunai");
+    else if (kode == 2)
+        strcpy(hasil, "Transfer");
+    else
+        strcpy(hasil, "QRIS");
+}
 
 /* ------------------------------------------------------------------ */
 /* Fungsi pembantu internal                                            */
@@ -20,7 +32,8 @@ static void bersihBufferLap(void)
         ;
 }
 
-static int bacaAngkaLap(const char *pesan, int min, int max, int *hasil)
+/* Membaca angka dalam rentang [min, max]; -1 bila input habis. */
+static int bacaAngkaLap(char pesan[], int min, int max)
 {
     int nilai, status;
 
@@ -28,7 +41,7 @@ static int bacaAngkaLap(const char *pesan, int min, int max, int *hasil)
         printf("%s", pesan);
         status = scanf("%d", &nilai);
         if (status == EOF)
-            return 0;
+            return -1;
         if (status != 1) {
             bersihBufferLap();
             printf("   [!] Input harus berupa angka.\n");
@@ -38,51 +51,39 @@ static int bacaAngkaLap(const char *pesan, int min, int max, int *hasil)
             printf("   [!] Nilai harus antara %d dan %d.\n", min, max);
             continue;
         }
-        *hasil = nilai;
-        return 1;
+        return nilai;
     }
 }
 
-/* 2430000 -> "2.430.000" (hasil ditulis ke buf) */
-static void formatRupiah(long angka, char *buf)
-{
-    char mentah[24], hasil[32];
-    int n, i, j = 0;
-
-    sprintf(mentah, "%ld", angka);
-    n = (int)strlen(mentah);
-    for (i = 0; i < n; i++) {
-        hasil[j++] = mentah[i];
-        if ((n - i - 1) % 3 == 0 && i != n - 1)
-            hasil[j++] = '.';
-    }
-    hasil[j] = '\0';
-    strcpy(buf, hasil);
-}
-
-/* mencari reservasi dari kode; mengembalikan pointer atau NULL */
-static const Reservasi *cariReservasi(const char *kode)
+/* mencari indeks reservasi dari kode; -1 bila tidak ada */
+static int cariReservasi(char kode[])
 {
     int i;
     for (i = 0; i < jumlahReservasi; i++)
         if (strcmp(reservasi[i].id_reservasi, kode) == 0)
-            return &reservasi[i];
-    return NULL;
+            return i;
+    return -1;
 }
 
-/* mencetak satu baris tabel; data dibaca lewat pointer */
-static void cetakBaris(int no, const Transaksi *t)
+/* mencetak satu baris tabel; data transaksi dikirim by value */
+static void cetakBaris(int no, Transaksi t)
 {
-    const Reservasi *r = cariReservasi(t->id_reservasi);
-    char rp[32];
+    int  idx = cariReservasi(t.id_reservasi);
+    char rp[32], nama[50], tipe[20];
 
-    formatRupiah(t->total_bayar, rp);
+    if (idx >= 0) {
+        strcpy(nama, reservasi[idx].pemesan.nama);
+        strcpy(tipe, reservasi[idx].tipe);
+    } else {
+        strcpy(nama, "-");
+        strcpy(tipe, "-");
+    }
+
+    formatRupiah(t.total_bayar, rp);
     printf(" %-3d %-9s %-14.14s %-9s %02d-%02d-%04d %11s %-9s %s\n",
-           no, t->id_reservasi,
-           r ? r->pemesan.nama : "-",
-           r ? r->tipe : "-",
-           t->tgl_transaksi.hari, t->tgl_transaksi.bulan, t->tgl_transaksi.tahun,
-           rp, t->metode, t->status);
+           no, t.id_reservasi, nama, tipe,
+           t.tgl_transaksi.hari, t.tgl_transaksi.bulan, t.tgl_transaksi.tahun,
+           rp, t.metode, t.status);
 }
 
 static void cetakKepala(void)
@@ -95,7 +96,8 @@ static void cetakKepala(void)
 /* mengisi total[] dan jumlah[] per metode: array sebagai parameter */
 static void rekapMetode(long total[], int jumlah[])
 {
-    int i, m;
+    int  i, m;
+    char nama[10];
 
     for (m = 0; m < JUMLAH_METODE; m++) {
         total[m] = 0;
@@ -105,7 +107,8 @@ static void rekapMetode(long total[], int jumlah[])
         if (strcmp(transaksi[i].status, "LUNAS") != 0)
             continue;                        /* hanya transaksi lunas */
         for (m = 0; m < JUMLAH_METODE; m++) {
-            if (strcmp(transaksi[i].metode, namaMetode[m]) == 0) {
+            namaMetodeLap(m + 1, nama);
+            if (strcmp(transaksi[i].metode, nama) == 0) {
                 total[m] += transaksi[i].total_bayar;
                 jumlah[m]++;
                 break;                       /* metode ketemu, keluar loop dalam */
@@ -139,28 +142,30 @@ void tampilDataTransaksi(void)
     }
     cetakKepala();
     for (i = 0; i < jumlahTransaksi; i++)
-        cetakBaris(i + 1, &transaksi[i]);
+        cetakBaris(i + 1, transaksi[i]);
     printf(" ----------------------------------------------------------------------------\n");
 }
 
-void riwayatTransaksi(const Tanggal *filter)
+/* filter.hari == 0 berarti tampilkan semua tanggal */
+void riwayatTransaksi(Tanggal filter)
 {
-    int i, tampil = 0;
+    int i, tampil = 0, pakaiFilter;
     long pendapatan = 0;
     char rp[32];
 
-    if (filter == NULL)
+    pakaiFilter = (filter.hari != 0);
+    if (!pakaiFilter)
         printf("\n===================== RIWAYAT TRANSAKSI (SEMUA) ====================\n");
     else
         printf("\n=============== RIWAYAT TRANSAKSI TANGGAL %02d-%02d-%04d ===============\n",
-               filter->hari, filter->bulan, filter->tahun);
+               filter.hari, filter.bulan, filter.tahun);
 
     cetakKepala();
     for (i = 0; i < jumlahTransaksi; i++) {
-        if (filter != NULL && bandingTanggal(transaksi[i].tgl_transaksi, *filter) != 0)
+        if (pakaiFilter && bandingTanggal(transaksi[i].tgl_transaksi, filter) != 0)
             continue;                         /* lewati tanggal lain */
         tampil++;
-        cetakBaris(tampil, &transaksi[i]);
+        cetakBaris(tampil, transaksi[i]);
         if (strcmp(transaksi[i].status, "LUNAS") == 0)
             pendapatan += transaksi[i].total_bayar;
     }
@@ -180,7 +185,7 @@ long laporanPendapatan(void)
     int  jumlahMetode[JUMLAH_METODE];
     long total = hitungTotalPendapatan();
     int  m, lunas = 0;
-    char rp[32];
+    char rp[32], nama[10];
 
     rekapMetode(totalMetode, jumlahMetode);       /* array sebagai parameter */
     for (m = 0; m < JUMLAH_METODE; m++)
@@ -190,8 +195,9 @@ long laporanPendapatan(void)
     printf("   %-10s %-10s %s\n", "Metode", "Transaksi", "Pendapatan");
     printf("   ----------------------------------------\n");
     for (m = 0; m < JUMLAH_METODE; m++) {
+        namaMetodeLap(m + 1, nama);
         formatRupiah(totalMetode[m], rp);
-        printf("   %-10s %-10d Rp %s\n", namaMetode[m], jumlahMetode[m], rp);
+        printf("   %-10s %-10d Rp %s\n", nama, jumlahMetode[m], rp);
     }
     printf("   ----------------------------------------\n");
     formatRupiah(total, rp);
@@ -204,7 +210,11 @@ void laporanTransaksi(void)
 {
     static int cetakanKe = 0;         /* nilai bertahan antarpanggilan */
     int pilihan;
-    Tanggal tgl;
+    Tanggal tgl, semua;
+
+    semua.hari = 0;
+    semua.bulan = 0;
+    semua.tahun = 0;
 
     do {
         printf("\n========== LAPORAN TRANSAKSI ==========\n");
@@ -212,19 +222,21 @@ void laporanTransaksi(void)
         printf("   2. Laporan per Tanggal\n");
         printf("   3. Laporan Pendapatan Hotel\n");
         printf("   0. Kembali\n");
-        if (!bacaAngkaLap("   Pilih menu: ", 0, 3, &pilihan))
+        pilihan = bacaAngkaLap("   Pilih menu: ", 0, 3);
+        if (pilihan == -1)
             return;
 
         switch (pilihan) {
         case 1:
             printf("   (cetakan laporan ke-%d)\n", ++cetakanKe);
-            riwayatTransaksi(NULL);
+            riwayatTransaksi(semua);
             break;
         case 2:
-            if (!inputTanggal("   Tanggal laporan (D M Y): ", &tgl))
+            tgl = inputTanggal("   Tanggal laporan (D M Y): ");
+            if (tgl.hari == 0)
                 return;
             printf("   (cetakan laporan ke-%d)\n", ++cetakanKe);
-            riwayatTransaksi(&tgl);
+            riwayatTransaksi(tgl);
             break;
         case 3:
             printf("   (cetakan laporan ke-%d)\n", ++cetakanKe);

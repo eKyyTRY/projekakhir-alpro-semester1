@@ -24,8 +24,10 @@
      - Perulangan for, while, do-while          : P5 dan P6
      - Fungsi (void, int, parameter, prototipe) : P7 dan P8
      - Array (array of struct dan geser elemen) : P9
-     - Pointer (parameter Kamar *k)             : P8
-     - String (strcmp, strcpy, strlen, sprintf) : P10
+     - String (strcmp, strcpy, strlen)          : P10
+
+   Catatan: modul ini tidak memakai pointer. Stok kamar diubah
+   lewat nomor indeks array, kurangiStok(idx, jumlah).
 
    Catatan integrasi:
      - Struct Kamar, MAX_KAMAR, array kamar[], dan jumlahKamar sudah
@@ -47,21 +49,21 @@
 /* --------------------------------------------------------------------------
    PROTOTIPE FUNGSI INTERNAL MODUL
    -------------------------------------------------------------------------- */
-long inputAngka(const char *prompt);
-void inputTeks(const char *prompt, char *tujuan, int ukuran);
+int inputAngka(char prompt[]);
+void inputTeks(char prompt[], char tujuan[], int ukuran);
 
 /* ==========================================================================
    FUNGSI BANTU
    ========================================================================== */
 
 /* Membaca bilangan bulat; diulang sampai pengguna memasukkan angka (aturan 14) */
-long inputAngka(const char *prompt)
+int inputAngka(char prompt[])
 {
-    long nilai;
+    int nilai;
 
     while (1) {
         printf("%s", prompt);
-        if (scanf("%ld", &nilai) == 1) {
+        if (scanf("%d", &nilai) == 1) {
             bersihkanBuffer();
             return nilai;
         }
@@ -71,22 +73,10 @@ long inputAngka(const char *prompt)
 }
 
 /* Membaca satu baris teks (boleh mengandung spasi) dan menolak input kosong */
-void inputTeks(const char *prompt, char *tujuan, int ukuran)
+void inputTeks(char prompt[], char tujuan[], int ukuran)
 {
-    int panjang;
-
     while (1) {
-        printf("%s", prompt);
-        if (fgets(tujuan, ukuran, stdin) == NULL) {
-            tujuan[0] = '\0';
-        }
-
-        panjang = (int) strlen(tujuan);
-        if (panjang > 0 && tujuan[panjang - 1] == '\n') {
-            tujuan[panjang - 1] = '\0';        /* buang newline */
-        } else {
-            bersihkanBuffer();                 /* input lebih panjang dari buffer */
-        }
+        bacaBaris(prompt, tujuan, ukuran);     /* util: baca baris tanpa fgets */
 
         if (strlen(tujuan) == 0) {
             printf("  [!] Data tidak boleh kosong. Silakan ulangi.\n");
@@ -114,7 +104,7 @@ int cariKamar(int id)
 }
 
 /* Mengembalikan indeks array dari nama tipe kamar, atau -1 bila tidak ada */
-int cariKamarTipe(const char *tipe)
+int cariKamarTipe(char tipe[])
 {
     int i;
 
@@ -169,7 +159,7 @@ void tambahKamar(void)
     Kamar baru;
     char  tipe[PANJANG_TIPE];
     char  fasilitas[PANJANG_FASILITAS];
-    long  id, harga, stok;
+    int   id, harga, stok;
 
     printf("\n---------------- TAMBAH DATA KAMAR ----------------\n");
 
@@ -186,13 +176,13 @@ void tambahKamar(void)
             printf("  [!] ID kamar harus lebih dari 0.\n");
             continue;
         }
-        if (cariKamar((int) id) != -1) {
-            printf("  [!] ID %ld sudah dipakai. Gunakan ID lain.\n", id);
+        if (cariKamar(id) != -1) {
+            printf("  [!] ID %d sudah dipakai. Gunakan ID lain.\n", id);
             continue;
         }
         break;
     }
-    baru.id_kamar = (int) id;
+    baru.id_kamar = id;
 
     /* Tipe tidak boleh kosong dan tidak boleh sama dengan tipe yang sudah ada */
     while (1) {
@@ -228,7 +218,7 @@ void tambahKamar(void)
         }
         break;
     }
-    baru.tersedia = (int) stok;
+    baru.tersedia = stok;
 
     kamar[jumlahKamar] = baru;
     jumlahKamar++;
@@ -243,7 +233,7 @@ void tambahKamar(void)
 int updateKamar(int id)
 {
     int  idx, pilihan;
-    long nilai;
+    int  nilai;
     char teks[PANJANG_FASILITAS];
     char harga[40];
 
@@ -265,7 +255,7 @@ int updateKamar(int id)
         printf("  4. Ubah jumlah tersedia\n");
         printf("  0. Selesai\n");
 
-        pilihan = (int) inputAngka("  Pilih yang diubah: ");
+        pilihan = inputAngka("  Pilih yang diubah: ");
 
         switch (pilihan) {
         case 1:
@@ -309,7 +299,7 @@ int updateKamar(int id)
                 }
                 break;
             }
-            kamar[idx].tersedia = (int) nilai;
+            kamar[idx].tersedia = nilai;
             printf("  [OK] Jumlah kamar tersedia diperbarui.\n");
             break;
 
@@ -374,12 +364,12 @@ int hapusKamar(int id)
 
 /* ==========================================================================
    6. KURANGI STOK KAMAR
-   Memakai pointer (call by pointer) agar data asli di array ikut berubah.
+   Mengurangi stok lewat nomor urut (indeks) kamar di dalam array kamar[].
    Dipanggil modul reservasi setelah pembayaran berhasil.
    ========================================================================== */
-void kurangiStok(Kamar *k, int jumlah)
+void kurangiStok(int idx, int jumlah)
 {
-    k->tersedia = k->tersedia - jumlah;
+    kamar[idx].tersedia = kamar[idx].tersedia - jumlah;
 }
 
 /* ==========================================================================
@@ -400,7 +390,7 @@ void menuKamar(void)
         printf("  0. Kembali\n");
         printf("---------------------------------------\n");
 
-        pilihan = (int) inputAngka("  Pilih menu: ");
+        pilihan = inputAngka("  Pilih menu: ");
 
         switch (pilihan) {
         case 1:
@@ -412,14 +402,14 @@ void menuKamar(void)
             break;
 
         case 3:
-            id = (int) inputAngka("  ID kamar yang diubah: ");
+            id = inputAngka("  ID kamar yang diubah: ");
             if (updateKamar(id) == 0) {
                 printf("  [!] ID kamar %d tidak ditemukan.\n", id);
             }
             break;
 
         case 4:
-            id = (int) inputAngka("  ID kamar yang dihapus: ");
+            id = inputAngka("  ID kamar yang dihapus: ");
             if (hapusKamar(id) == 0) {
                 printf("  [!] ID kamar %d tidak ditemukan.\n", id);
             }
